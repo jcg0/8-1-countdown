@@ -3,8 +3,11 @@
 const getElement = selector => document.querySelector(selector);
 
 document.addEventListener("DOMContentLoaded", () => {
+    // store interval
+    let countdownTimer; 
 
     getElement("#countdown").addEventListener("click", () => {
+        clearInterval(countdownTimer);
         const eventName = getElement("#event").value;
         const eventDateString = getElement("#date").value;  
         const messageLbl = getElement("#message");  
@@ -22,24 +25,41 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        // calculate days
-        const today = new Date();
-        const msFromToday = eventDate.getTime() - today.getTime();
-        const msForOneDay = 24 * 60 * 60 * 1000; // hrs * mins * secs * milliseconds  
-        const daysToDate = Math.ceil( msFromToday / msForOneDay ); 
+        // update the countdown display every second
+        const updateCountdown = () => {
+            const currentTime = new Date();
+            const millisecondDifference = eventDate.getTime() - currentTime.getTime();
 
-        // create and display message 
-        const displayDate = eventDate.toDateString();
-        let msg = "";
-        if (daysToDate == 0) {
-            msg = `Hooray! Today is ${eventName}! (${displayDate})`;
-        } else if (daysToDate > 0) {
-            msg = `${daysToDate} day(s) until ${eventName}! (${displayDate})`;
-        } else if (daysToDate < 0) {
-            msg = `${eventName} happened ${Math.abs(daysToDate)} 
-                   day(s) ago. (${displayDate})`;
-        }
-        messageLbl.textContent = msg;
+            if (millisecondDifference === 0) {
+                messageLbl.textContent = `YAY! Today is ${eventName}!`;
+                clearInterval(countdownTimer);
+                return;
+            }
+            
+            // calculating time variables
+            const absDifference = Math.abs(millisecondDifference);
+            const totalSeconds = Math.floor(absDifference / 1000);
+            const days = Math.floor(totalSeconds / 86400);
+            const hours = Math.floor((totalSeconds % 86400) / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+
+            let message = '';
+            const displayDate = eventDate.toDateString();
+
+            // message construction
+            if (millisecondDifference > 0) {
+                message = `${days} day(s), ${hours} hours, ${minutes} minutes, and ${seconds} seconds until ${eventName}! (${displayDate})`;
+            } else {
+                message = `${eventName} happened ${days} days, ${hours} hours, ${minutes} minutes, and ${seconds} second(s) ago. (${displayDate})`;
+            }
+
+            // display message
+            messageLbl.textContent = message;
+         }
+
+         updateCountdown(); // initial call to display immediately
+         countdownTimer = setInterval(updateCountdown, 1000);
     });
 
     // set focus on first text box
